@@ -1,0 +1,10 @@
+[Unit]
+Description=X96 Mate persistent wireless configuration
+After=local-fs.target
+Before=iwd.service connman.service
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/libexec/x96-mate/is-x96-mate.sh
+ExecStart=/usr/libexec/x96-mate/setup.sh
+RemainAfterExit=yes

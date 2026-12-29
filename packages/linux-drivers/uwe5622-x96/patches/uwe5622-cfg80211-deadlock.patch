@@ -1,0 +1,126 @@
+diff --git a/unisocwifi/main.c b/unisocwifi/main.c
+--- a/unisocwifi/main.c
++++ b/unisocwifi/main.c
+@@ -1466,9 +1466,10 @@
+ 		wdev->iftype = NL80211_IFTYPE_STATION;
+ #endif
+ 
+ 	/* register new Ethernet interface */
+-	ret = register_netdevice(ndev);
++	/* Both RTNL and the wiphy mutex are held by our callers. */
++	ret = cfg80211_register_netdevice(ndev);
+ 	if (ret) {
+ 		wl_ndev_log(L_ERR, ndev, "failed to regitster netdev(%d)!\n", ret);
+ 		goto err;
+ 	}
+@@ -1488,9 +1489,10 @@
+ 
+ 	if (vif->priv->fw_capa & SPRDWL_CAPA_MC_FILTER)
+ 		kfree(vif->mc_filter);
+ 	sprdwl_deinit_vif(vif);
+-	unregister_netdevice(vif->ndev);
++	/* Avoid re-entering the wiphy mutex through NETDEV_UNREGISTER. */
++	cfg80211_unregister_netdevice(vif->ndev);
+ }
+ 
+ struct wireless_dev *sprdwl_add_iface(struct sprdwl_priv *priv,
+ 					  const char *name,
+@@ -1543,19 +1545,28 @@
+ {
+ 	struct sprdwl_vif *vif;
+ 
+ next_intf:
++	/* Serialize against the cfg80211 add/delete callbacks. */
++	rtnl_lock();
+ 	spin_lock_bh(&priv->list_lock);
+ 	list_for_each_entry_reverse(vif, &priv->vif_list, vif_node) {
+-		list_del(&vif->vif_node);
++		list_del_init(&vif->vif_node);
+ 		spin_unlock_bh(&priv->list_lock);
+-		rtnl_lock();
++		/* Closing a netdev can invoke cfg80211 notifiers which take
++		 * the wiphy mutex themselves. Do it before taking that mutex.
++		 */
++		if (vif->ndev)
++			dev_close(vif->ndev);
++		wiphy_lock(priv->wiphy);
+ 		sprdwl_del_iface(priv, vif);
++		wiphy_unlock(priv->wiphy);
+ 		rtnl_unlock();
+ 		goto next_intf;
+ 	}
+ 
+ 	spin_unlock_bh(&priv->list_lock);
++	rtnl_unlock();
+ 
+ }
+ 
+ static void sprdwl_init_debugfs(struct sprdwl_priv *priv)
+@@ -1595,9 +1606,11 @@
+ 	}
+ 	sprdwl_init_debugfs(priv);
+ 
+ 	rtnl_lock();
++	wiphy_lock(wiphy);
+ 	wdev = sprdwl_add_iface(priv, "wlan%d", NL80211_IFTYPE_STATION, NULL);
++	wiphy_unlock(wiphy);
+ 	rtnl_unlock();
+ 	if (IS_ERR(wdev)) {
+ 		wiphy_unregister(wiphy);
+ 		ret = -ENXIO;
+@@ -1605,9 +1618,11 @@
+ 	}
+ 
+ #ifdef CONFIG_P2P_INTF
+ 	rtnl_lock();
++	wiphy_lock(wiphy);
+ 	wdev = sprdwl_add_iface(priv, "p2p%d", NL80211_IFTYPE_P2P_DEVICE, NULL);
++	wiphy_unlock(wiphy);
+ 	rtnl_unlock();
+ 	if (IS_ERR(wdev)) {
+ 		wiphy_unregister(wiphy);
+ 		ret = -ENXIO;
+diff --git a/unisocwifi/cfg80211.c b/unisocwifi/cfg80211.c
+--- a/unisocwifi/cfg80211.c
++++ b/unisocwifi/cfg80211.c
+@@ -555,30 +555,27 @@
+ static int sprdwl_cfg80211_del_iface(struct wiphy *wiphy,
+ 					 struct wireless_dev *wdev)
+ {
+ 	struct sprdwl_priv *priv = wiphy_priv(wiphy);
+-	struct sprdwl_vif *vif = NULL, *tmp_vif = NULL;
++	struct sprdwl_vif *vif;
+ 
+ 	if (sprdwl_intf_is_exit(priv)) {
+ 		wiphy_err(wiphy, "%s driver removing!\n", __func__);
+ 		return 0;
+ 	}
+ 	spin_lock_bh(&priv->list_lock);
+-	list_for_each_entry_safe(vif, tmp_vif, &priv->vif_list, vif_node) {
+-		if (&vif->wdev == wdev)
+-			break;
++	list_for_each_entry(vif, &priv->vif_list, vif_node) {
++		if (&vif->wdev != wdev)
++			continue;
++
++		/* Detach before deletion: the vif may be freed by that call. */
++		list_del_init(&vif->vif_node);
++		spin_unlock_bh(&priv->list_lock);
++		return sprdwl_del_iface(priv, vif);
+ 	}
+ 	spin_unlock_bh(&priv->list_lock);
+ 
+-	if (vif != NULL) {
+-		sprdwl_del_iface(priv, vif);
+-
+-		spin_lock_bh(&priv->list_lock);
+-		list_del(&vif->vif_node);
+-		spin_unlock_bh(&priv->list_lock);
+-	}
+-
+-	return 0;
++	return -ENOENT;
+ }
+ 
+ static int sprdwl_cfg80211_change_iface(struct wiphy *wiphy,
+ 					struct net_device *ndev,

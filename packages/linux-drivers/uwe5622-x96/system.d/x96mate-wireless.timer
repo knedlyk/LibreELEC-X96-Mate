@@ -1,0 +1,10 @@
+[Unit]
+Description=X96 Mate delayed Bluetooth initialization
+
+[Timer]
+OnBootSec=45s
+AccuracySec=1s
+Unit=x96mate-bluetooth.service
+
+[Install]
+WantedBy=timers.target

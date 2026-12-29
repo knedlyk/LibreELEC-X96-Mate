@@ -1,0 +1,9 @@
+[Unit]
+Description=Monthly X96 Mate LibreELEC build and publish
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/.config/x96-monthly.env
+ExecStart=%h/.local/bin/x96-monthly
+Nice=10
+TimeoutStartSec=infinity

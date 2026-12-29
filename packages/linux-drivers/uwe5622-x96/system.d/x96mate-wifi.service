@@ -1,0 +1,14 @@
+[Unit]
+Description=X96 Mate UWE5622 WiFi
+Requires=x96mate-setup.service
+Wants=iwd.service connman.service
+After=x96mate-setup.service iwd.service connman.service kernel-overlays-setup.service
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/libexec/x96-mate/is-x96-mate.sh
+ExecStart=/usr/libexec/x96-mate/init-wifi.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

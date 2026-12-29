@@ -1,0 +1,86 @@
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h616-x96-mate.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h616-x96-mate.dts
+@@ -42,6 +42,31 @@
+ 		regulator-min-microvolt = <5000000>;
+ 		regulator-max-microvolt = <5000000>;
+ 		regulator-always-on;
++	};
++	reg_wifi_io: regulator-wifi-io {
++		compatible = "regulator-fixed";
++		regulator-name = "vcc-wifi-io-1v8";
++		regulator-min-microvolt = <1800000>;
++		regulator-max-microvolt = <1800000>;
++		regulator-always-on;
++	};
++
++	reg_wifi_card: regulator-wifi-card {
++		compatible = "regulator-fixed";
++		regulator-name = "vcc-wifi-card-3v3";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-always-on;
++	};
++
++	wifi_pwrseq: wifi-pwrseq {
++		compatible = "mmc-pwrseq-simple";
++		clocks = <&rtc 1>;
++		clock-names = "ext_clock";
++		pinctrl-names = "default";
++		pinctrl-0 = <&x32clk_fanout_pin>;
++		reset-gpios = <&pio 6 18 GPIO_ACTIVE_LOW>;
++		post-power-on-delay-ms = <200>;
+ 	};
+ };
+ 
+@@ -152,6 +177,20 @@
+ 	status = "okay";
+ };
+ 
++&mmc1 {
++	vmmc-supply = <&reg_wifi_card>;
++	vqmmc-supply = <&reg_wifi_io>;
++	mmc-pwrseq = <&wifi_pwrseq>;
++	bus-width = <4>;
++	non-removable;
++	no-mmc;
++	no-sd;
++	keep-power-in-suspend;
++	max-frequency = <25000000>;
++	/delete-property/ mmc-ddr-3_3v;
++	status = "okay";
++};
++
+ &mmc2 {
+ 	vmmc-supply = <&reg_dcdce>;
+ 	vqmmc-supply = <&reg_bldo1>;
+@@ -169,6 +208,10 @@
+ 
+ &ohci2 {
+ 	status = "okay";
++};
++
++&pio {
++	vcc-pg-supply = <&reg_wifi_io>;
+ };
+ 
+ &pwm {
+@@ -208,7 +251,8 @@
+ 				regulator-min-microvolt = <3300000>;
+ 				regulator-max-microvolt = <3300000>;
+ 				regulator-name = "vcc3v3-ext";
+-				status = "disabled";
++				regulator-always-on;
++				status = "okay";
+ 			};
+ 
+ 			/* Enabled by the Android BSP */
+@@ -216,7 +260,8 @@
+ 				regulator-min-microvolt = <3300000>;
+ 				regulator-max-microvolt = <3300000>;
+ 				regulator-name = "vcc3v3-ext2";
+-				status = "disabled";
++				regulator-always-on;
++				status = "okay";
+ 			};
+ 
+ 			reg_bldo1: bldo1 {

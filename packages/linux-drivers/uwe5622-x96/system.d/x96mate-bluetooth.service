@@ -1,0 +1,14 @@
+[Unit]
+Description=X96 Mate UWE5622 Bluetooth after WiFi
+Requires=x96mate-wifi.service
+After=x96mate-wifi.service
+
+[Service]
+Type=simple
+ExecCondition=/usr/libexec/x96-mate/is-x96-mate.sh
+ExecStartPre=/bin/sleep 120
+ExecStartPre=/usr/libexec/x96-mate/init-bluetooth.sh
+ExecStart=/usr/bin/hciattach_opi-x96 -n -s 1500000 /dev/ttyBT0 sprd
+ExecStartPost=/usr/libexec/x96-mate/wait-bluetooth.sh
+TimeoutStartSec=240
+Restart=no

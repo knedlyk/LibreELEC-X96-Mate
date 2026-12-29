@@ -35,3 +35,8 @@
 
   # set the addon project
     ADDON_PROJECT="ARMv8"
+
+  # X96 Mate custom wireless package
+    if [ "${TARGET_ARCH}" = "aarch64" ]; then
+      ADDITIONAL_PACKAGES="${ADDITIONAL_PACKAGES:-} uwe5622-x96"
+    fi

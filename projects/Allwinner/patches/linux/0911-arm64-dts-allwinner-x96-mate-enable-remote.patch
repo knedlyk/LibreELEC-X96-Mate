@@ -1,0 +1,7 @@
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h616-x96-mate.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h616-x96-mate.dts
+@@ -123,3 +123,4 @@
+ &ir {
++	linux,rc-map-name = "rc-x96max";
+ 	status = "okay";
+ };

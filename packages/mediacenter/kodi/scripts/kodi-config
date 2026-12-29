@@ -27,6 +27,34 @@ if [ ! -f $KODI_ROOT/userdata/guisettings.xml ]; then
   if [ -f /usr/share/kodi/config/guisettings.xml ]; then
     cp /usr/share/kodi/config/guisettings.xml $KODI_ROOT/userdata
   fi
+  # X96 Mate default audio settings
+  if [ "$BOOT_STATE" != "SAFE" ] &&
+     [ -r /sys/firmware/devicetree/base/compatible ] &&
+     tr '\000' '\n' < /sys/firmware/devicetree/base/compatible |
+       grep -Fxq 'hechuang,x96-mate'; then
+
+    GUISETTINGS="$KODI_ROOT/userdata/guisettings.xml"
+
+    if [ ! -f "$GUISETTINGS" ]; then
+      printf '<settings version="2"></settings>\n' > "$GUISETTINGS"
+    fi
+
+    x96_setting() {
+      xmlstarlet ed --omit-decl --inplace \
+        -d "/settings/setting[@id='$1']" \
+        -s /settings -t elem -n setting -v "$2" \
+        -i '/settings/setting[last()]' -t attr -n id -v "$1" \
+        "$GUISETTINGS"
+    }
+
+    x96_setting audiooutput.audiodevice \
+      'ALSA:hdmi:CARD=sunxihdmi,DEV=0'
+
+    x96_setting audiooutput.channels 1
+    x96_setting audiooutput.passthrough false
+    x96_setting audiooutput.guisoundmode 0
+  fi
+
   if [ "$BOOT_STATE" = "SAFE" ]; then
     [ ! -f $KODI_ROOT/userdata/guisettings.xml ] && echo '<settings version="2"></settings>' >$KODI_ROOT/userdata/guisettings.xml
     xmlstarlet ed --omit-decl --inplace -s settings -t elem -n setting -v "maroon" -i settings/setting -t attr -n id -v lookandfeel.skincolors $KODI_ROOT/userdata/guisettings.xml

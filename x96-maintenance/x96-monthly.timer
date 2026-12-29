@@ -1,0 +1,10 @@
+[Unit]
+Description=Build X96 Mate LibreELEC on the first day of each month
+
+[Timer]
+OnCalendar=*-*-01 02:00:00
+Persistent=true
+Unit=x96-monthly.service
+
+[Install]
+WantedBy=timers.target
