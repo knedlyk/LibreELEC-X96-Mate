@@ -1,0 +1,30 @@
+{
+  "LibreELEC-X96-Mate-13.0": {
+    "canary": 0,
+    "prettyname_regex": "^LibreELEC-H616\\.aarch64-(.+?)-x96-mate(?:\\.tar|\\.img\\.gz)$",
+    "project": {
+      "H616.aarch64": {
+        "displayName": "X96 Mate (H616)",
+        "releases": {
+          "0": {
+            "file": {
+              "name": "LibreELEC-H616.aarch64-13.0-devel-20261229021804-fd48254-x96-mate.tar",
+              "sha256": "ae994967d2c2ca091f25e9a05640daf7bb8591283c86029f90e0a8219171d5cd",
+              "size": "195020800",
+              "subpath": "x96-20261229-012012-fd48254c",
+              "timestamp": "2026-12-29 01:19:59"
+            },
+            "image": {
+              "name": "LibreELEC-H616.aarch64-13.0-devel-20261229021804-fd48254-x96-mate.img.gz",
+              "sha256": "832a2e44e2ea30d3cd1d4a0e9b013951140747abe449f373f98e634c5503211e",
+              "size": "180795639",
+              "subpath": "x96-20261229-012012-fd48254c",
+              "timestamp": "2026-12-29 01:20:04"
+            }
+          }
+        }
+      }
+    },
+    "url": "https://github.com/knedlyk/LibreELEC-X96-Mate/releases/download/"
+  }
+}
